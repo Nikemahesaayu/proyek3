@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "909090607940",
+    "project_id": "beauty-hub-44f9b",
+    "storage_bucket": "beauty-hub-44f9b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:909090607940:android:5e5500ebaca61acc81fd11",
+        "android_client_info": {
+          "package_name": "com.example.beauty_hub"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "909090607940-oijirqths46ovfnfeahstfuklhmluav8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.beauty_hub",
+            "certificate_hash": "215b4b7f6304767f15fac6def104e30f35234a7a"
+          }
+        },
+        {
+          "client_id": "909090607940-revshrpmaq8kftel4o6r0p2155fbheqd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCCdJpyKCEmHIz2v9x5wh-NNRbLE3SYod8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "909090607940-revshrpmaq8kftel4o6r0p2155fbheqd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
