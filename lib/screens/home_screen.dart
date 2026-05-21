@@ -1,16 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../constants/app_colors.dart';
+import '../utils/user_state.dart';
 import 'all_mua_screen.dart';
 import 'booking_screen.dart';
 import 'promo_screen.dart';
 import 'edukasi_screen.dart';
 import 'all_makeup_screen.dart';
-import 'register_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -44,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
     {
       'title': 'Make Up Karakter',
       'image': 'assets/images/MAKEUP_KARAKTER.png',
-      'desc': 'Ubah penampilanmu jadi karakter favorit dengan rias detail, kreatif, dan penuh totalitas yang bikin penampilan makin standout.',
+      'desc': 'Ubah penampilanmu jadi karakter favorit dengan rias detail, kreatif, dan penuh totalitas.',
     },
     {
       'title': 'Make Up Wedding',
@@ -61,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    UserState().load();
     _getCurrentLocation();
     Timer.periodic(const Duration(seconds: 4), (timer) {
       if (!mounted) { timer.cancel(); return; }
@@ -92,6 +95,78 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _showTentangAplikasi() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 70, height: 70,
+              decoration: BoxDecoration(
+                gradient: AppColors.redGradient,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Icon(Icons.face_retouching_natural,
+                  color: Colors.white, size: 40),
+            ),
+            const SizedBox(height: 12),
+            Text('Beauty Hub',
+                style: GoogleFonts.poppins(
+                    fontSize: 20, fontWeight: FontWeight.w700,
+                    color: AppColors.primary)),
+            Text('Versi 1.0.0',
+                style: GoogleFonts.poppins(
+                    fontSize: 13, color: Colors.grey)),
+            const SizedBox(height: 12),
+            const Divider(),
+            const SizedBox(height: 8),
+            Text(
+              'Beauty Hub adalah aplikasi layanan MUA terpercaya yang menghubungkan pengguna dengan makeup artist profesional di sekitarmu.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.poppins(
+                  fontSize: 12, color: Colors.grey, height: 1.6),
+            ),
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.location_on, size: 14, color: AppColors.primary),
+              const SizedBox(width: 4),
+              Text('Kota Indramayu, Jawa Barat',
+                  style: GoogleFonts.poppins(
+                      fontSize: 11, color: Colors.grey)),
+            ]),
+            const SizedBox(height: 4),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.copyright, size: 14, color: Colors.grey),
+              const SizedBox(width: 4),
+              Text('2025 Beauty Hub',
+                  style: GoogleFonts.poppins(
+                      fontSize: 11, color: Colors.grey)),
+            ]),
+          ],
+        ),
+        actions: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: AppColors.redGradient,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('Tutup',
+                  style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -114,17 +189,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             style: GoogleFonts.poppins(
                                 fontSize: 15, fontWeight: FontWeight.w700,
                                 color: const Color(0xFF1A1A1A))),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(20)),
-                          child: Text('View All',
-                              style: GoogleFonts.poppins(
-                                  fontSize: 11, color: Colors.white,
-                                  fontWeight: FontWeight.w500)),
-                        ),
                       ],
                     ),
                   ),
@@ -149,7 +213,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── FIXED HEADER ──
   Widget _buildFixedHeader() {
     return Container(
       decoration: const BoxDecoration(
@@ -171,166 +234,79 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
-                  Container(
-                    width: 44, height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.5), width: 1.5),
-                    ),
-                    child: const Icon(Icons.person_outline,
-                        color: Colors.white, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('si imut',
-                            style: GoogleFonts.poppins(
-                                fontSize: 15, fontWeight: FontWeight.w600,
-                                color: Colors.white)),
-                        Text('Selaamt datang si imut',
-                            style: GoogleFonts.poppins(
-                                fontSize: 11, color: Colors.white70)),
-                      ],
-                    ),
-                  ),
-                  // ── ICON GRID DENGAN DROPDOWN ──
-                  Builder(
-                    builder: (BuildContext btnContext) {
-                      return GestureDetector(
-                        onTap: () async {
-                          final RenderBox button = btnContext.findRenderObject() as RenderBox;
-                          final RenderBox overlay = Overlay.of(btnContext).context.findRenderObject() as RenderBox;
-                          final RelativeRect position = RelativeRect.fromRect(
-                            Rect.fromPoints(
-                              button.localToGlobal(
-                                  button.size.bottomRight(Offset.zero) - const Offset(180, 0),
-                                  ancestor: overlay),
-                              button.localToGlobal(
-                                  button.size.bottomRight(Offset.zero),
-                                  ancestor: overlay),
-                            ),
-                            Offset.zero & overlay.size,
-                          );
-
-                          final value = await showMenu<String>(
-                            context: btnContext,
-                            position: position,
-                            color: Colors.white,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
-                            items: [
-                              PopupMenuItem(
-                                value: 'profil',
-                                child: Row(children: [
-                                  Container(
-                                    width: 36, height: 36,
-                                    decoration: const BoxDecoration(
-                                      gradient: AppColors.redGradient,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.person_outline,
-                                        color: Colors.white, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text('Profil Saya',
-                                      style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500)),
-                                ]),
-                              ),
-                              const PopupMenuDivider(),
-                              PopupMenuItem(
-                                value: 'pengaturan',
-                                child: Row(children: [
-                                  Container(
-                                    width: 36, height: 36,
-                                    decoration: const BoxDecoration(
-                                      gradient: AppColors.redGradient,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.settings_outlined,
-                                        color: Colors.white, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text('Pengaturan',
-                                      style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500)),
-                                ]),
-                              ),
-                              const PopupMenuDivider(),
-                              PopupMenuItem(
-                                value: 'tentang',
-                                child: Row(children: [
-                                  Container(
-                                    width: 36, height: 36,
-                                    decoration: const BoxDecoration(
-                                      gradient: AppColors.redGradient,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(Icons.info_outline,
-                                        color: Colors.white, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text('Tentang Aplikasi',
-                                      style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500)),
-                                ]),
-                              ),
-                              const PopupMenuDivider(),
-                              PopupMenuItem(
-                                value: 'keluar',
-                                child: Row(children: [
-                                  Container(
-                                    width: 36, height: 36,
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.shade50,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(Icons.logout,
-                                        color: Colors.red.shade400, size: 18),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text('Keluar',
-                                      style: GoogleFonts.poppins(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: Colors.red)),
-                                ]),
-                              ),
-                            ],
-                          );
-
-                          if (!btnContext.mounted) return;
-                          if (value == 'keluar') {
-                            Navigator.pushAndRemoveUntil(
-                              btnContext,
-                              MaterialPageRoute(
-                                  builder: (_) => const RegisterScreen()),
-                              (route) => false,
-                            );
-                          }
-                        },
-                        child: Container(
-                          width: 40, height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.grid_view_rounded,
-                              color: Colors.white, size: 22),
+                  // ── Foto Profil Sinkron ──
+                  ValueListenableBuilder<String?>(
+                    valueListenable: UserState().fotoPath,
+                    builder: (context, fotoPath, _) {
+                      return Container(
+                        width: 44, height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.5),
+                              width: 1.5),
+                        ),
+                        child: ClipOval(
+                          child: fotoPath != null
+                              ? Image.file(
+                                  File(fotoPath),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const Icon(Icons.person_outline,
+                                          color: Colors.white, size: 24),
+                                )
+                              : FirebaseAuth.instance.currentUser?.photoURL != null
+                                  ? Image.network(
+                                      FirebaseAuth.instance.currentUser!.photoURL!,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : const Icon(Icons.person_outline,
+                                      color: Colors.white, size: 24),
                         ),
                       );
                     },
                   ),
+                  const SizedBox(width: 12),
+                  // ── Nama Sinkron ──
+                  Expanded(
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: UserState().nama,
+                      builder: (context, nama, _) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(nama,
+                                style: GoogleFonts.poppins(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white)),
+                            Text('Selamat datang, $nama',
+                                style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: Colors.white70)),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  // ── Icon Info → Tentang Aplikasi ──
+                  GestureDetector(
+                    onTap: _showTentangAplikasi,
+                    child: Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.info_outline,
+                          color: Colors.white, size: 22),
+                    ),
+                  ),
                 ],
               ),
             ),
+            // Search bar
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
               child: Container(
@@ -348,7 +324,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   children: [
                     const SizedBox(width: 14),
-                    const Icon(Icons.search, color: AppColors.textHint, size: 20),
+                    const Icon(Icons.search,
+                        color: AppColors.textHint, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text('Cari impian make up mu disini..',
@@ -374,7 +351,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── AKSES CEPAT ──
   Widget _buildAksesCepat() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -445,7 +421,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── CAROUSEL ──
   Widget _buildCarousel() {
     return SizedBox(
       height: 190,
@@ -541,7 +516,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            gradient: AppColors.redGradient,
                             borderRadius: BorderRadius.circular(20)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -614,7 +589,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                          color: AppColors.primary,
+                          gradient: AppColors.redGradient,
                           borderRadius: BorderRadius.circular(20)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -639,7 +614,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── CAROUSEL INDICATOR ──
   Widget _buildCarouselIndicator() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -660,7 +634,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── SECTION TITLE ──
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
@@ -686,9 +659,9 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  gradient: AppColors.redGradient,
                   borderRadius: BorderRadius.circular(20)),
-              child: Text('View All',
+              child: Text('Semua',
                   style: GoogleFonts.poppins(
                       fontSize: 11, color: Colors.white,
                       fontWeight: FontWeight.w500)),
@@ -699,7 +672,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── MUA HORIZONTAL LIST ──
   Widget _buildMuaHorizontalList() {
     return SizedBox(
       height: 200,
@@ -772,7 +744,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── MAKE UP LIST ──
   Widget _buildMakeupList() {
     return SizedBox(
       height: 220,
@@ -834,7 +805,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── MUA BOTTOM SHEET ──
   Widget _buildMuaBottomSheet(Map<String, dynamic> mua) {
     return Padding(
       padding: const EdgeInsets.all(20),
@@ -876,16 +846,23 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+          Container(
+            decoration: BoxDecoration(
+              gradient: AppColors.redGradient,
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Text('Lihat',
-                style: GoogleFonts.poppins(
-                    fontSize: 12, color: Colors.white)),
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              child: Text('Lihat',
+                  style: GoogleFonts.poppins(
+                      fontSize: 12, color: Colors.white)),
+            ),
           ),
         ],
       ),

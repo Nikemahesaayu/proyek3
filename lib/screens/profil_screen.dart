@@ -342,12 +342,6 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       );
                     },
                   ),
-                  _buildDivider(),
-                  _buildMenuItem(
-                    icon: Icons.settings_outlined,
-                    label: 'Pengaturan',
-                    onTap: () {},
-                  ),
                 ]),
                 const SizedBox(height: 12),
                 _buildMenuCard([
