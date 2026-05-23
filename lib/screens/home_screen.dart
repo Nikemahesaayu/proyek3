@@ -13,6 +13,7 @@ import 'booking_screen.dart';
 import 'promo_screen.dart';
 import 'edukasi_screen.dart';
 import 'all_makeup_screen.dart';
+import 'tanya_kami_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -380,10 +381,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     builder: (_) => const PromoScreen(),
                   ));
                 } else if (item['label'] == 'Edukasi') {
-                  Navigator.push(context, MaterialPageRoute(
-                    builder: (_) => const EdukasiScreen(),
-                  ));
-                }
+  Navigator.push(context, MaterialPageRoute(
+    builder: (_) => const EdukasiScreen(),
+  ));
+} else if (item['label'] == 'Tanya Kami') {
+  Navigator.push(context, MaterialPageRoute(
+    builder: (_) => const TanyaKamiScreen(),
+  ));
+}
               },
               child: Column(
                 mainAxisSize: MainAxisSize.min,
