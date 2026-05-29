@@ -8,6 +8,7 @@ import '../constants/app_colors.dart';
 import 'login_screen.dart';
 import 'edit_profil_screen.dart';
 import 'riwayat_booking_screen.dart';
+import '../utils/user_state.dart';
 
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
@@ -144,45 +145,50 @@ class _ProfilScreenState extends State<ProfilScreen> {
   }
 
   Future<void> _logout() async {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16)),
-        title: Text('Keluar',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
-        content: Text('Apakah kamu yakin ingin keluar?',
-            style: GoogleFonts.poppins(fontSize: 13)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Batal',
-                style: GoogleFonts.poppins(color: AppColors.textSecondary)),
+  showDialog(
+    context: context,
+    builder: (_) => AlertDialog(
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16)),
+      title: Text('Keluar',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
+      content: Text('Apakah kamu yakin ingin keluar?',
+          style: GoogleFonts.poppins(fontSize: 13)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('Batal',
+              style: GoogleFonts.poppins(
+                  color: AppColors.textSecondary)),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: AppColors.redGradient,
+            borderRadius: BorderRadius.circular(8),
           ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: AppColors.redGradient,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: TextButton(
-              onPressed: () async {
-                await FirebaseAuth.instance.signOut();
-                if (!mounted) return;
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  (route) => false,
-                );
-              },
-              child: Text('Keluar',
-                  style: GoogleFonts.poppins(
-                      color: Colors.white, fontWeight: FontWeight.w600)),
-            ),
+          child: TextButton(
+            onPressed: () async {
+              // ── Bersihkan semua data ──
+              await UserState().clearAll();
+              await FirebaseAuth.instance.signOut();
+              if (!mounted) return;
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const LoginScreen()),
+                (route) => false,
+              );
+            },
+            child: Text('Keluar',
+                style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600)),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {

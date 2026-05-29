@@ -3,6 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 import 'login_screen.dart';
 import 'main_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/user_state.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -29,36 +32,77 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _register() async {
-    if (_namaController.text.isEmpty ||
-        _emailController.text.isEmpty ||
-        _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Semua field harus diisi!',
-              style: GoogleFonts.poppins()),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-      return;
-    }
-    if (_passwordController.text != _konfirmasiController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Password tidak cocok!',
-              style: GoogleFonts.poppins()),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2));
+  Future<void> _register() async {
+  if (_namaController.text.trim().isEmpty ||
+      _emailController.text.trim().isEmpty ||
+      _passwordController.text.trim().isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Semua field harus diisi!',
+            style: GoogleFonts.poppins()),
+        backgroundColor: Colors.red,
+      ),
+    );
+    return;
+  }
+  if (_passwordController.text != _konfirmasiController.text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Password tidak cocok!',
+            style: GoogleFonts.poppins()),
+        backgroundColor: Colors.red,
+      ),
+    );
+    return;
+  }
+  setState(() => _isLoading = true);
+  try {
+    // Buat akun Firebase
+    final result = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+    );
+
+    // ── Simpan nama yang diinput user ──
+    final namaBaru = _namaController.text.trim();
+    await result.user?.updateDisplayName(namaBaru);
+
+    // Simpan ke SharedPreferences
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('nama', namaBaru);
+    await prefs.setString('email', _emailController.text.trim());
+
+    // Load UserState
+    await UserState().clearAll();
+    await UserState().load();
+
     setState(() => _isLoading = false);
     if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Akun berhasil dibuat! Selamat datang $namaBaru 🎉',
+            style: GoogleFonts.poppins()),
+        backgroundColor: Colors.green,
+      ),
+    );
     Navigator.pushReplacement(context,
         MaterialPageRoute(builder: (_) => const MainScreen()));
+  } catch (e) {
+    setState(() => _isLoading = false);
+    String pesan = 'Registrasi gagal!';
+    if (e.toString().contains('email-already-in-use')) {
+      pesan = 'Email sudah terdaftar!';
+    } else if (e.toString().contains('weak-password')) {
+      pesan = 'Password terlalu lemah! Minimal 6 karakter.';
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(pesan, style: GoogleFonts.poppins()),
+        backgroundColor: Colors.red,
+      ),
+    );
   }
+}
 
   @override
   Widget build(BuildContext context) {

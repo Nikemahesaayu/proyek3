@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../constants/app_colors.dart';
 import 'signup_screen.dart';
 import 'main_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/user_state.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -26,43 +28,56 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _login() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Email dan password harus diisi!',
-              style: GoogleFonts.poppins()),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-      return;
-    }
-    setState(() => _isLoading = true);
-    try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-      );
-      if (!mounted) return;
-      Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (_) => const MainScreen()));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Login gagal: Email atau password salah!',
-              style: GoogleFonts.poppins()),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-    setState(() => _isLoading = false);
+  if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Email dan password harus diisi!',
+            style: GoogleFonts.poppins()),
+        backgroundColor: Colors.red,
+      ),
+    );
+    return;
   }
+  setState(() => _isLoading = true);
+  try {
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+    );
+    // ── Hapus nama lama, load data user yang login ──
+    await UserState().clearAll();
+    await UserState().load();
+
+    if (!mounted) return;
+    Navigator.pushReplacement(context,
+        MaterialPageRoute(builder: (_) => const MainScreen()));
+  } catch (e) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Email atau password salah!',
+            style: GoogleFonts.poppins()),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+  setState(() => _isLoading = false);
+}
 
 Future<void> _loginWithGoogle() async {
   try {
     setState(() => _isLoading = true);
     GoogleAuthProvider googleProvider = GoogleAuthProvider();
-    await FirebaseAuth.instance.signInWithPopup(googleProvider);
+    final result = await FirebaseAuth.instance.signInWithPopup(googleProvider);
+
+    // ── Load nama dari Google account ──
+    await UserState().clearAll();
+
+    // Simpan nama dari Google
+    final googleNama = result.user?.displayName ?? 'Pengguna';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('nama', googleNama);
+    await UserState().load();
+
     setState(() => _isLoading = false);
     if (!mounted) return;
     Navigator.pushReplacement(context,
