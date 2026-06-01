@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class FormBookingScreen extends StatefulWidget {
   final Map<String, dynamic> mua;
@@ -93,35 +95,83 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
   }
 
   Future<void> _konfirmasiBooking() async {
-    // Validasi
-    if (_namaController.text.trim().isEmpty) {
-      _showError('Nama lengkap harus diisi!');
-      return;
-    }
-    if (_teleponController.text.trim().isEmpty) {
-      _showError('Nomor telepon harus diisi!');
-      return;
-    }
-    if (_alamatController.text.trim().isEmpty) {
-      _showError('Alamat acara harus diisi!');
-      return;
-    }
-    if (_tanggalDipilih == null) {
-      _showError('Tanggal acara harus dipilih!');
-      return;
-    }
-    if (_jamDipilih == null) {
-      _showError('Jam mulai harus dipilih!');
-      return;
-    }
 
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2));
-    setState(() => _isLoading = false);
-
-    if (!mounted) return;
-    _showSukses();
+  if (_namaController.text.trim().isEmpty) {
+    _showError('Nama lengkap harus diisi!');
+    return;
   }
+
+  if (_teleponController.text.trim().isEmpty) {
+    _showError('Nomor telepon harus diisi!');
+    return;
+  }
+
+  if (_alamatController.text.trim().isEmpty) {
+    _showError('Alamat acara harus diisi!');
+    return;
+  }
+
+  if (_tanggalDipilih == null) {
+    _showError('Tanggal acara harus dipilih!');
+    return;
+  }
+
+  setState(() => _isLoading = true);
+
+  try {
+
+    final response = await http.post(
+
+      Uri.parse(
+        'http://192.168.50.20:8000/api/mobile/booking',
+      ),
+
+      headers: {
+        'Content-Type': 'application/json',
+      },
+
+      body: jsonEncode({
+
+        'mua_id': widget.mua['id'],
+
+        'customer_email': 'customer@test.com',
+
+        'event_date':
+            _tanggalDipilih!.toIso8601String(),
+
+        'service_id':
+            widget.layanan['id'],
+
+        'location':
+            _alamatController.text,
+
+        'price':
+            widget.layanan['harga'],
+      }),
+    );
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 201) {
+
+      _showSukses();
+
+    } else {
+
+      _showError(
+        'Booking gagal: ${response.body}',
+      );
+    }
+
+  } catch (e) {
+
+    _showError(
+      'Tidak bisa terhubung ke server Laravel',
+    );
+
+  }
+
+  setState(() => _isLoading = false);
+}
 
   void _showError(String pesan) {
     ScaffoldMessenger.of(context).showSnackBar(
