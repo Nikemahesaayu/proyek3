@@ -62,7 +62,7 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
+            colorScheme: const ColorScheme.light(
               primary: AppColors.primary,
               onPrimary: Colors.white,
               surface: Colors.white,
@@ -82,7 +82,7 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
+            colorScheme: const ColorScheme.light(
               primary: AppColors.primary,
               onPrimary: Colors.white,
             ),
@@ -116,6 +116,11 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
     return;
   }
 
+  if (_jamDipilih == null) {
+  _showError('Jam acara harus dipilih!');
+  return;
+}
+
   setState(() => _isLoading = true);
 
   try {
@@ -132,22 +137,32 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
 
       body: jsonEncode({
 
-        'mua_id': widget.mua['id'],
+  'mua_id': widget.mua['id'],
 
-        'customer_email': 'customer@test.com',
+  'service_id': widget.layanan['id'],
 
-        'event_date':
-            _tanggalDipilih!.toIso8601String(),
+  'booking_date':
+      DateTime.now().toString().split(' ')[0],
 
-        'service_id':
-            widget.layanan['id'],
+  'event_date':
+      _tanggalDipilih!.toString().split(' ')[0],
 
-        'location':
-            _alamatController.text,
+  'time_slot':
+      '${_jamDipilih!.hour.toString().padLeft(2,'0')}:'
+      '${_jamDipilih!.minute.toString().padLeft(2,'0')}',
 
-        'price':
-            widget.layanan['harga'],
-      }),
+  'location_address':
+      _alamatController.text,
+
+  'location_notes':
+      '',
+
+  'price':
+      widget.layanan['harga'],
+
+  'notes':
+      _catatanController.text,
+}),
     );
 
     if (response.statusCode == 200 ||
