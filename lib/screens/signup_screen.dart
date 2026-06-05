@@ -62,8 +62,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   final response = await http.post(
     Uri.parse(
-      'http://192.168.50.20:8000/api/register',
-    ),
+  'http://127.0.0.1:8000/api/register',
+),
     headers: {
       'Content-Type': 'application/json',
     },
@@ -75,6 +75,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
           _konfirmasiController.text.trim(),
     }),
   );
+
+  print(response.statusCode);
+  print(response.body);
 
   if (response.statusCode == 200 ||
       response.statusCode == 201) {
@@ -118,14 +121,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     _showError(
       'Registrasi gagal',
+      
     );
 
   }
 
 } catch (e) {
 
+  print(e);
+
   _showError(
-    'Tidak bisa terhubung ke server',
+    'Tidak bisa terhubung ke server\n$e',
   );
 
 }
