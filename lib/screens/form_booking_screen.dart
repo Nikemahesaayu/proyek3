@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../utils/api_service.dart';
 
 class FormBookingScreen extends StatefulWidget {
   final Map<String, dynamic> mua;
@@ -28,6 +29,8 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
   TimeOfDay? _jamDipilih;
   String _metodeBayar = 'Transfer Bank';
   bool _isLoading = false;
+  List<String> _availableSlots = [];
+  String? _selectedSlot;
 
   final List<String> _metodePembayaran = [
     'Transfer Bank',
@@ -72,27 +75,44 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
         );
       },
     );
-    if (picked != null) setState(() => _tanggalDipilih = picked);
+    if (picked != null) {
+  setState(() {
+    _tanggalDipilih = picked;
+  });
+
+  await _loadAvailability();
+}
   }
 
-  Future<void> _pilihJam() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: const TimeOfDay(hour: 8, minute: 0),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
+  Future<void> _loadAvailability() async {
+
+  if (_tanggalDipilih == null) return;
+
+  final date =
+      _tanggalDipilih!
+          .toIso8601String()
+          .split('T')
+          .first;
+
+  try {
+
+    final slots =
+        await ApiService.getAvailableSlots(
+      widget.mua['id'],
+      date,
     );
-    if (picked != null) setState(() => _jamDipilih = picked);
+
+    setState(() {
+      _availableSlots = slots;
+    });
+
+  } catch (e) {
+
+    _showError(
+      'Gagal mengambil jadwal MUA',
+    );
   }
+}
 
   Future<void> _konfirmasiBooking() async {
 
@@ -116,10 +136,11 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
     return;
   }
 
-  if (_jamDipilih == null) {
-  _showError('Jam acara harus dipilih!');
+  if (_selectedSlot == null) {
+  _showError('Pilih jam yang tersedia!');
   return;
 }
+
 
   setState(() => _isLoading = true);
 
@@ -142,20 +163,24 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
   'service_id': widget.layanan['id'],
 
   'booking_date':
-      DateTime.now().toString().split(' ')[0],
+      DateTime.now()
+          .toIso8601String()
+          .split('T')
+          .first,
 
   'event_date':
-      _tanggalDipilih!.toString().split(' ')[0],
+      _tanggalDipilih!
+          .toIso8601String()
+          .split('T')
+          .first,
 
-  'time_slot':
-      '${_jamDipilih!.hour.toString().padLeft(2,'0')}:'
-      '${_jamDipilih!.minute.toString().padLeft(2,'0')}',
+  'time_slot': _selectedSlot,
 
   'location_address':
       _alamatController.text,
 
   'location_notes':
-      '',
+      _catatanController.text,
 
   'price':
       widget.layanan['harga'],
@@ -497,39 +522,44 @@ class _FormBookingScreenState extends State<FormBookingScreen> {
                   const SizedBox(height: 12),
 
                   // Jam
-                  GestureDetector(
-                    onTap: _pilihJam,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.divider),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.access_time,
-                              color: AppColors.primary, size: 20),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              _jamDipilih != null
-                                  ? '${_jamDipilih!.hour.toString().padLeft(2, '0')}.${_jamDipilih!.minute.toString().padLeft(2, '0')} WIB'
-                                  : 'Pilih jam mulai',
-                              style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  color: _jamDipilih != null
-                                      ? AppColors.textPrimary
-                                      : AppColors.textHint),
-                            ),
-                          ),
-                          const Icon(Icons.arrow_forward_ios,
-                              size: 14, color: AppColors.textHint),
-                        ],
-                      ),
-                    ),
-                  ),
+                  Column(
+  crossAxisAlignment:
+      CrossAxisAlignment.start,
+  children: [
+
+    const Text(
+      'Pilih Slot',
+    ),
+
+    const SizedBox(height: 10),
+
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children:
+          _availableSlots.map((slot) {
+
+        final selected =
+            _selectedSlot == slot;
+
+        return ChoiceChip(
+
+          label: Text(slot),
+
+          selected: selected,
+
+          onSelected: (_) {
+
+            setState(() {
+              _selectedSlot = slot;
+            });
+          },
+        );
+
+      }).toList(),
+    ),
+  ],
+),
                   const SizedBox(height: 16),
 
                   // ── Metode Pembayaran ──

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../constants/app_colors.dart';
 import 'signup_screen.dart';
 import 'main_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/user_state.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -28,72 +29,108 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _login() async {
-  if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+
+  if (_emailController.text.isEmpty ||
+      _passwordController.text.isEmpty) {
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Email dan password harus diisi!',
-            style: GoogleFonts.poppins()),
+        content: Text(
+          'Email dan password harus diisi!',
+          style: GoogleFonts.poppins(),
+        ),
         backgroundColor: Colors.red,
       ),
     );
+
     return;
   }
-  setState(() => _isLoading = true);
-  try {
-    await FirebaseAuth.instance.signInWithEmailAndPassword(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-    );
-    // ── Hapus nama lama, load data user yang login ──
-    await UserState().clearAll();
-    await UserState().load();
 
-    if (!mounted) return;
-    Navigator.pushReplacement(context,
-        MaterialPageRoute(builder: (_) => const MainScreen()));
+  setState(() => _isLoading = true);
+
+  try {
+
+    final response = await http.post(
+      Uri.parse(
+        'http://192.168.50.20:8000/api/login',
+      ),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'email': _emailController.text.trim(),
+        'password': _passwordController.text.trim(),
+      }),
+    );
+
+    if (response.statusCode == 200) {
+
+      final data =
+          jsonDecode(response.body);
+
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      await prefs.setString(
+        'token',
+        data['data']['access_token'],
+      );
+
+      await prefs.setString(
+        'nama',
+        data['data']['user']['name'],
+      );
+
+      await prefs.setString(
+        'email',
+        data['data']['user']['email'],
+      );
+
+      await UserState().clearAll();
+      await UserState().load();
+
+      if (!mounted) return;
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) =>
+              const MainScreen(),
+        ),
+      );
+
+    } else {
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            'Email atau password salah!',
+            style:
+                GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+
   } catch (e) {
-    ScaffoldMessenger.of(context).showSnackBar(
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
       SnackBar(
-        content: Text('Email atau password salah!',
-            style: GoogleFonts.poppins()),
+        content: Text(
+          'Tidak bisa terhubung ke server',
+          style: GoogleFonts.poppins(),
+        ),
         backgroundColor: Colors.red,
       ),
     );
   }
+
   setState(() => _isLoading = false);
 }
 
-Future<void> _loginWithGoogle() async {
-  try {
-    setState(() => _isLoading = true);
-    GoogleAuthProvider googleProvider = GoogleAuthProvider();
-    final result = await FirebaseAuth.instance.signInWithPopup(googleProvider);
-
-    // ── Load nama dari Google account ──
-    await UserState().clearAll();
-
-    // Simpan nama dari Google
-    final googleNama = result.user?.displayName ?? 'Pengguna';
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('nama', googleNama);
-    await UserState().load();
-
-    setState(() => _isLoading = false);
-    if (!mounted) return;
-    Navigator.pushReplacement(context,
-        MaterialPageRoute(builder: (_) => const MainScreen()));
-  } catch (e) {
-    setState(() => _isLoading = false);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Gagal login dengan Google!',
-            style: GoogleFonts.poppins()),
-        backgroundColor: Colors.red,
-      ),
-    );
-  }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -262,52 +299,6 @@ Future<void> _loginWithGoogle() async {
                     ),
                   ),
                   const SizedBox(height: 20),
-
-                  // Divider
-                  Row(children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('atau',
-                          style: GoogleFonts.poppins(
-                              fontSize: 12, color: AppColors.textHint)),
-                    ),
-                    const Expanded(child: Divider()),
-                  ]),
-                  const SizedBox(height: 20),
-
-                  // Tombol Google
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: AppColors.divider),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 8,
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton.icon(
-                      onPressed: _isLoading ? null : _loginWithGoogle,
-                      icon: const Icon(Icons.g_mobiledata,
-                          color: Colors.red, size: 24),
-                      label: Text('Masuk dengan Google',
-                          style: GoogleFonts.poppins(
-                              fontSize: 13, color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
 
                   // Daftar
                   Row(
